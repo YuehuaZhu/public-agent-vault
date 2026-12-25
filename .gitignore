@@ -1,4 +1,8 @@
-# 密钥与缓存，切勿入库
-config.env
+.DS_Store
 __pycache__/
 *.pyc
+.env
+config.env
+*.local.json
+*.bak
+node_modules/

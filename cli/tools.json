@@ -1,0 +1,48 @@
+{
+  "version": "2.0.0",
+  "required": [
+    {
+      "name": "lark-cli",
+      "description": "飞书官方 CLI（配合 lark-router 使用）",
+      "check": "lark-cli --version",
+      "install": "npm install -g @larksuite/cli@latest --registry=https://registry.npmjs.org",
+      "post_install_note": "首次使用前运行 `lark-cli config init` 与 `lark-cli auth login --recommend`"
+    },
+    {
+      "name": "wecom-cli",
+      "description": "企业微信官方 CLI（配合 wecom-router 使用）",
+      "check": "wecom-cli --version",
+      "install": "npm install -g @wecom/cli@latest --registry=https://registry.npmjs.org",
+      "post_install_note": "首次使用前按 wecomcli-shared 指引完成授权"
+    },
+    {
+      "name": "douyin-open-cli",
+      "description": "抖音开放平台 CLI（配合 douyin-open-cli skill 使用）",
+      "check": "douyin-open-cli --version",
+      "install": "curl -fsSL https://lf-aihub.douyinpic.com/obj/developer/douyin-open-cli/install.sh | bash",
+      "upgrade": "douyin-open-cli self update",
+      "post_install_note": "支持 `douyin-open-cli self update` 自更新"
+    },
+    {
+      "name": "agent-reach",
+      "description": "开源跨平台只读内容抓取 CLI（小红书/B站/YouTube/雪球/Reddit/V2EX/网页补缺）",
+      "check": "agent-reach version",
+      "install": "uv tool install --force https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip && agent-reach setup",
+      "upgrade": "agent-reach update"
+    },
+    {
+      "name": "gh",
+      "description": "GitHub CLI（配合 repo-init / team-collab 使用）",
+      "check": "gh --version",
+      "install": "brew install gh"
+    }
+  ],
+  "optional": [
+    {
+      "name": "glab",
+      "description": "GitLab CLI（公司内网 GitLab 协同使用）",
+      "check": "glab --version",
+      "install": "brew install glab"
+    }
+  ]
+}

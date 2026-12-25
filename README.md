@@ -1,95 +1,77 @@
-# public-agent-vault
+# public-agent-vault (v2)
 
-公司内部的 **AI Agent 配置库**。把「指令规范(CLAUDE.md / AGENTS.md)+ 技能(skills)」打包好，你只要按**用的工具**拷到本机，打开 VSCode 就能用上一套统一的高效工作环境。
+面向个人多端（Mac / 云主机 / 容器）与公司团队的 **单一真源 AI Agent 配置库**。一份仓库统管 **全局指令 + Skills（含飞书/企微大路由）+ 配套 CLI 清单 + MCP/Hook 扩展位**，无缝共享给 **Claude Code、Codex、Antigravity、Gemini CLI** 等多种 Harness。
 
----
-
-## 开始之前（IT 已帮你配好）
-
-在读这份文档前，默认你的电脑已经由公司/IT 准备好：
-
-- ✅ 装好 **VSCode**
-- ✅ 装好 **Claude Code** 插件 或 **Codex** 插件（看你用哪个）
-- ✅ 配好 **API 密钥**（不用你自己申请）
-
-如果上面还没弄好，先找 IT，不要往下走。
+> 旧版双份目录结构（`builder/claude` + `builder/codex`）已归档至 `v1-legacy` 标签。
 
 ---
 
-## 第 1 步：把项目拉到本机
+## 目录结构
+
+```text
+public-agent-vault/
+├── PLAN.md                         # 架构约定、模块边界与路线图
+├── CODEOWNERS                      # 业务线自治审核配置（适配公司 GitLab）
+├── agents.toml                     # 声明式外部依赖（如 obra/superpowers，不拷源码）
+├── .claude-plugin/marketplace.json # Claude Code 原生插件市场入口
+├── instructions/
+│   ├── AGENTS.md                   # 公共全局指令（Karpathy 四原则 + 工程红线 + 路由）
+│   └── personal.example.md         # 个人叠加层模板（放 ~/.agents/personal.md，不入库）
+├── skills/                         # 单一真源 Skills（符合 agentskills.io 规范）
+│   ├── lark-router/                # 飞书统一路由（内含最新 25 个官方模块）
+│   ├── wecom-router/               # 企微统一路由（内含最新 15 个官方模块）
+│   ├── douyin-open-cli/            # 抖音开放平台 Skill
+│   ├── office-kit-pptx/            # 本地可编辑 PPTX 生成
+│   ├── repo-init/                  # 新项目脚手架
+│   └── team-collab/                # 团队 Issue/PR/发版协同工作流
+├── domains/                        # 公司各业务线内部 Skill 贡献区（按团队目录自治）
+├── cli/tools.json                  # 配套必装 & 可选 CLI 清单
+├── mcp/servers.example.json        # 通用 MCP 声明模板（严禁放真实密钥）
+├── hooks/                          # Claude Code & Codex 共享 Hook 扩展位（默认留空）
+└── scripts/
+    ├── install.sh                  # 一键装机（支持合并个人层、装上游、装 CLI、装部门域）
+    ├── refresh-routers.sh          # 一键从上游拉取最新飞书/企微模块并校验路由完整
+    └── validate.py                 # YAML / 路由死链 / 敏感信息扫描校验器
+```
+
+---
+
+## 快速上手
+
+### 1. 克隆并一键安装（本机 / 云主机 / 容器通用）
 
 ```bash
 git clone https://github.com/YuehuaZhu/public-agent-vault.git
 cd public-agent-vault
+
+# 仅同步全局指令 + 仓库内 Skills（自动铺到 ~/.agents/skills 并软链 Claude Code）
+./scripts/install.sh
+
+# 完整装机：同时拉取上游 superpowers + 安装全部必装 CLI（lark-cli / wecom-cli / douyin-open-cli / agent-reach / gh）
+./scripts/install.sh --with-upstream --with-cli
 ```
 
-（不会用 git 也没关系：在 GitHub 页面点绿色的 **Code → Download ZIP**，下载后解压，再用终端 `cd` 进解压出来的文件夹。）
-
----
-
-## 第 2 步：按你用的工具安装
-
-找到你用的工具，复制对应命令到终端执行。**首次安装前，如果 `~/.claude` 或 `~/.codex` 里已有旧文件，建议先备份。**
-
-### A. Claude Code
-```bash
-mkdir -p ~/.claude
-cp -R builder/claude/.claude/. ~/.claude/
-```
-
-### B. Codex
-```bash
-mkdir -p ~/.codex ~/.agents
-cp -R builder/codex/.codex/.  ~/.codex/
-cp -R builder/codex/.agents/. ~/.agents/
-```
-
-> **为什么 Codex 要拷两个目录？** Codex 从 `~/.codex/` 读指令规范（AGENTS.md），从 `~/.agents/skills/` 发现技能，两者缺一不可。Claude Code 则全部在 `~/.claude/` 下。
-
----
-
-## 第 3 步：验证生效
-
-1. 在 VSCode 里打开 Claude Code / Codex，新开一个对话。
-2. 随便发一个能触发 skill 的请求试试，例如：
-   - 发一个微信公众号文章链接，让它总结 → 触发 `chinese-content-extract`
-   - 说「帮我查一下飞书某个文档」 → 触发 `lark-router`
-3. 它能识别并按 skill 干活，就说明装好了。
-
----
-
-## 目录说明
-
-```
-public-agent-vault/
-└── builder/                   # 配置主体
-    ├── claude/.claude/        #   → 铺到 ~/.claude/
-    ├── codex/.codex/          #   → 铺到 ~/.codex/（AGENTS.md）
-    └── codex/.agents/         #   → 铺到 ~/.agents/（skills）
-```
-
-库里含写作、调研、飞书操作、内容总结等通用 skill，以及 git 协同、CI、代码审查、TDD 等研发类 skill。
-
----
-
-## 进阶：沉淀你自己的 skill
-
-用熟之后，你会有一些反复用到的固定套路。可以把它写成自己的 skill，助手下次就能自动复用：
-
-- 直接让助手「用 writing-skills 帮我把 XX 流程写成一个 skill」
-- 你的个人 skill 放在 `~/.claude/skills/<名字>/`（Claude Code）或 `~/.agents/skills/<名字>/`（Codex），会被自动发现
-
-好用的个人 skill 欢迎反馈给管理员，评估后会收进这个库供大家共用。
-
----
-
-## 更新
-
-库会持续更新。想拿到最新版：
+### 2. 保留你的个人偏好（不会被仓库更新覆盖）
 
 ```bash
-cd public-agent-vault
-git pull
+cp instructions/personal.example.md ~/.agents/personal.md
+# 按需编辑 ~/.agents/personal.md，之后每次运行 ./scripts/install.sh 会自动拼接在公共指令前
 ```
 
-然后重新执行第 2 步里你那一格的安装命令即可覆盖更新。
+> 若本机装有 **Magpie**，`install.sh` 会自动调用 `magpie library instructions` 同步到 Claude Code & Codex；未装 Magpie（如云端容器或同事电脑）则自动使用标准软链，零依赖。
+
+### 3. 日常维护与校验
+
+```bash
+# 刷新飞书/企微双路由到上游最新并自动检查路由表是否漏项
+./scripts/refresh-routers.sh
+
+# 本地校验（YAML 规范、路由死链、敏感信息/个人路径扫描）
+python3 scripts/validate.py
+```
+
+### 4. 公司内网 GitLab 扩展（赋能团队）
+
+- 各业务线按 `domains/<team>/<skill>/SKILL.md` 提交 MR，并在 `CODEOWNERS` 指定团队 Owner；
+- 安装时按需订阅本部门技能：`./scripts/install.sh --domain <team>`；
+- Claude Code 用户也可直接订阅私有插件市场：`/plugin marketplace add <gitlab-or-github-url>`。

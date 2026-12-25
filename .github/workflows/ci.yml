@@ -1,0 +1,21 @@
+name: Validate Agent Vault
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyYAML
+        run: pip install pyyaml
+      - name: Shell syntax check
+        run: bash -n scripts/install.sh scripts/refresh-routers.sh
+      - name: Run vault validator
+        run: python3 scripts/validate.py
