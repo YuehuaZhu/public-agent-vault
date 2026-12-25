@@ -16,6 +16,6 @@ jobs:
       - name: Install PyYAML
         run: pip install pyyaml
       - name: Shell syntax check
-        run: bash -n scripts/install.sh scripts/refresh-routers.sh
+        run: bash -n install.sh scripts/refresh-routers.sh
       - name: Run vault validator
         run: python3 scripts/validate.py

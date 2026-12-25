@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AGENTS_DIR="${HOME}/.agents"
 AGENTS_SKILLS="${AGENTS_DIR}/skills"
 CLAUDE_DIR="${HOME}/.claude"
@@ -12,18 +12,16 @@ GEMINI_DIR="${HOME}/.gemini"
 DRY_RUN=0
 WITH_CLI=0
 WITH_UPSTREAM=0
-DOMAINS=()
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/install.sh [options]
+Usage: ./install.sh [options]
 
 Options:
-  --with-upstream     Install declarative upstream skills from agents.toml (e.g. obra/superpowers)
-  --with-cli          Install missing required CLIs declared in cli/tools.json
-  --domain <team>     Also install skills from domains/<team>/* (repeatable)
-  --dry-run           Preview actions without modifying files
-  -h, --help          Show this help
+  --with-upstream     同时拉取上游 obra/superpowers（15 个研发方法论 Skill）
+  --with-cli          检查并安装 tools.json 里的必装 CLI（飞书/企微/抖音/agent-reach/gh）
+  --dry-run           仅预览，不修改本机文件
+  -h, --help          显示帮助
 EOF
 }
 
@@ -32,7 +30,6 @@ while [[ $# -gt 0 ]]; do
     --dry-run) DRY_RUN=1; shift ;;
     --with-cli) WITH_CLI=1; shift ;;
     --with-upstream) WITH_UPSTREAM=1; shift ;;
-    --domain) DOMAINS+=("$2"); shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
   esac
@@ -46,19 +43,19 @@ run() {
   fi
 }
 
-echo "==> 1. Sync global instructions (public + optional ~/.agents/personal.md)"
+echo "==> 1. 同步全局指令 (.agents/AGENTS.md -> ~/.agents/AGENTS.md)"
 run mkdir -p "$AGENTS_DIR" "$AGENTS_SKILLS" "$CLAUDE_DIR" "$CLAUDE_SKILLS" "$CODEX_DIR" "$GEMINI_DIR"
 
 MERGED_INST="${AGENTS_DIR}/AGENTS.md"
 if [[ "$DRY_RUN" -eq 1 ]]; then
-  echo "[dry-run] render ${MERGED_INST} from instructions/AGENTS.md (+ ~/.agents/personal.md if present)"
+  echo "[dry-run] render ${MERGED_INST} from .agents/AGENTS.md (+ ~/.agents/personal.md if present)"
 else
   TMP_INST="$(mktemp)"
   if [[ -f "${AGENTS_DIR}/personal.md" ]]; then
     cat "${AGENTS_DIR}/personal.md" > "$TMP_INST"
     printf '\n\n' >> "$TMP_INST"
   fi
-  cat "${REPO_ROOT}/instructions/AGENTS.md" >> "$TMP_INST"
+  cat "${REPO_ROOT}/.agents/AGENTS.md" >> "$TMP_INST"
   mv "$TMP_INST" "$MERGED_INST"
 
   MAGPIE_BIN="/Applications/magpie.app/Contents/MacOS/magpie"
@@ -73,46 +70,28 @@ else
   ln -sfn "../.agents/AGENTS.md" "${GEMINI_DIR}/GEMINI.md"
 fi
 
-echo "==> 2. Install repo skills into ~/.agents/skills and symlink to ~/.claude/skills"
-install_skill_dir() {
-  local src="$1"
-  local name
+echo "==> 2. 同步 Skills (.agents/skills/* -> ~/.agents/skills/ 并软链给 Claude Code)"
+for src in "${REPO_ROOT}/.agents/skills"/*; do
+  [[ -d "$src" && -f "${src}/SKILL.md" ]] || continue
   name="$(basename "$src")"
-  [[ -f "${src}/SKILL.md" ]] || return 0
   if [[ "$DRY_RUN" -eq 1 ]]; then
-    echo "[dry-run] sync skill ${name} -> ${AGENTS_SKILLS}/${name} & symlink ${CLAUDE_SKILLS}/${name}"
+    echo "[dry-run] sync ${name} -> ${AGENTS_SKILLS}/${name} & symlink ${CLAUDE_SKILLS}/${name}"
   else
     rm -rf "${AGENTS_SKILLS:?}/${name}"
     cp -R "$src" "${AGENTS_SKILLS}/${name}"
     rm -rf "${CLAUDE_SKILLS:?}/${name}"
     ln -s "../../.agents/skills/${name}" "${CLAUDE_SKILLS}/${name}"
   fi
-}
-
-for d in "${REPO_ROOT}/skills"/*; do
-  [[ -d "$d" ]] && install_skill_dir "$d"
 done
 
-if [[ ${#DOMAINS[@]} -gt 0 ]]; then
-  for team in "${DOMAINS[@]}"; do
-    if [[ -d "${REPO_ROOT}/domains/${team}" ]]; then
-      for d in "${REPO_ROOT}/domains/${team}"/*; do
-        [[ -d "$d" ]] && install_skill_dir "$d"
-      done
-    else
-      echo "Warning: domain not found: domains/${team}" >&2
-    fi
-  done
-fi
-
 if [[ "$WITH_UPSTREAM" -eq 1 ]]; then
-  echo "==> 3. Install declarative upstream skills (obra/superpowers)"
+  echo "==> 3. 拉取上游研发套件 (obra/superpowers)"
   run npx -y skills add obra/superpowers -g -a claude-code -a codex -y
 fi
 
 if [[ "$WITH_CLI" -eq 1 ]]; then
-  echo "==> 4. Check & install required CLIs from cli/tools.json"
-  python3 - "$REPO_ROOT/cli/tools.json" "$DRY_RUN" <<'PY'
+  echo "==> 4. 检查并安装必装 CLI (tools.json)"
+  python3 - "$REPO_ROOT/tools.json" "$DRY_RUN" <<'PY'
 import json, subprocess, sys
 from pathlib import Path
 
@@ -134,4 +113,4 @@ for tool in cfg.get("required", []):
 PY
 fi
 
-echo "Done! Note: host-managed skills (orca-*, cindy-*) and personal skills were left untouched."
+echo "完成！宿主自带 skill（如 orca-* / cindy-*）与你的个人 skill 未受影响。"

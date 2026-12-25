@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate public-agent-vault skills, routers, JSON manifests, and secret hygiene."""
+"""Validate .agents/ skills, routers, tools.json, and secret hygiene."""
 
 from __future__ import annotations
 
@@ -32,7 +32,6 @@ def parse_frontmatter(path: Path) -> tuple[dict, str]:
 
         meta = yaml.safe_load(parts[1])
     except ModuleNotFoundError:
-        # Minimal fallback parser when PyYAML is not installed (e.g. bare CI)
         meta = {}
         for line in parts[1].splitlines():
             m = re.match(r"^([a-zA-Z0-9_-]+):\s*(.*)$", line)
@@ -48,36 +47,26 @@ def parse_frontmatter(path: Path) -> tuple[dict, str]:
 def main() -> int:
     errors: list[str] = []
 
-    # 1. Required top-level files
     for rel in [
         "README.md",
-        "PLAN.md",
-        "agents.toml",
-        "instructions/AGENTS.md",
-        "instructions/personal.example.md",
-        "cli/tools.json",
-        "mcp/servers.example.json",
-        ".claude-plugin/marketplace.json",
+        "install.sh",
+        "tools.json",
+        ".agents/AGENTS.md",
+        ".agents/personal.example.md",
     ]:
         if not (ROOT / rel).exists():
             errors.append(f"Missing required file: {rel}")
 
-    # 2. JSON syntax validation
-    for rel in ["cli/tools.json", "mcp/servers.example.json", ".claude-plugin/marketplace.json"]:
-        p = ROOT / rel
-        if p.exists():
-            try:
-                json.loads(p.read_text(encoding="utf-8"))
-            except Exception as exc:
-                errors.append(f"Invalid JSON in {rel}: {exc}")
+    if (ROOT / "tools.json").exists():
+        try:
+            json.loads((ROOT / "tools.json").read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"Invalid JSON in tools.json: {exc}")
 
-    # 3. Validate all SKILL.md files under skills/ and domains/
-    skill_files = sorted(
-        list((ROOT / "skills").rglob("SKILL.md"))
-        + (list((ROOT / "domains").rglob("SKILL.md")) if (ROOT / "domains").exists() else [])
-    )
+    skills_root = ROOT / ".agents/skills"
+    skill_files = sorted(skills_root.rglob("SKILL.md")) if skills_root.exists() else []
     if not skill_files:
-        errors.append("No SKILL.md files found under skills/")
+        errors.append("No SKILL.md files found under .agents/skills/")
 
     for md in skill_files:
         try:
@@ -85,12 +74,11 @@ def main() -> int:
         except Exception as exc:
             errors.append(f"Invalid SKILL.md ({md.relative_to(ROOT)}): {exc}")
 
-    # 4. Validate router MECE coverage & zero broken relative links
     for router_name, sub_prefix in [("lark-router", "lark-"), ("wecom-router", "wecomcli-")]:
-        rdir = ROOT / "skills" / router_name
+        rdir = skills_root / router_name
         rmd = rdir / "SKILL.md"
         if not rmd.exists():
-            errors.append(f"Missing router: skills/{router_name}/SKILL.md")
+            errors.append(f"Missing router: .agents/skills/{router_name}/SKILL.md")
             continue
         body = rmd.read_text(encoding="utf-8")
         linked = set(re.findall(r"\]\(([^)]+\.md)\)", body))
@@ -105,7 +93,6 @@ def main() -> int:
             if expected not in linked:
                 errors.append(f"Unindexed module in {router_name}/SKILL.md: {expected}")
 
-    # 5. Secret & personal path hygiene scan (skip validate.py itself)
     self_path = Path(__file__).resolve()
     for p in ROOT.rglob("*"):
         if not p.is_file() or p.resolve() == self_path:
