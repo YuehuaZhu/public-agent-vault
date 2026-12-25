@@ -18,9 +18,6 @@ cd public-agent-vault
 
 > 只想更新仓库里的指令和 Skills（跳过重装 CLI）？直接跑 `./install.sh` 即可。
 
-### 个人称呼 / 习惯不丢失
-把 `.agents/personal.example.md` 复制成 `~/.agents/personal.md` 写上你自己的偏好；以后每次运行 `./install.sh` 会自动把它拼在公共指令最前面，仓库更新不会覆盖你的个人设置。
-
 ---
 
 ## 目录一览（与本机 `~/.agents/` 1:1 对应）
@@ -31,8 +28,7 @@ public-agent-vault/
 ├── install.sh                # 一键安装脚本
 ├── tools.json                # 必装 CLI 清单（飞书 / 企微 / 抖音 / agent-reach / gh）
 ├── .agents/                  # → 直接对应本机 ~/.agents/
-│   ├── AGENTS.md             #   全局指令（Claude / Codex / Gemini 共用）
-│   ├── personal.example.md   #   个人偏好模板（本机放 ~/.agents/personal.md）
+│   ├── AGENTS.md             #   全局指令（Claude / Codex / Gemini 共用，按需改称呼）
 │   └── skills/               #   共享技能（自动软链给 Claude Code，Codex 原生直读）
 │       ├── lark-router/      #   飞书统一路由（内含最新 25 个官方模块）
 │       ├── wecom-router/     #   企微统一路由（内含最新 15 个官方模块）

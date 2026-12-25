@@ -48,15 +48,9 @@ run mkdir -p "$AGENTS_DIR" "$AGENTS_SKILLS" "$CLAUDE_DIR" "$CLAUDE_SKILLS" "$COD
 
 MERGED_INST="${AGENTS_DIR}/AGENTS.md"
 if [[ "$DRY_RUN" -eq 1 ]]; then
-  echo "[dry-run] render ${MERGED_INST} from .agents/AGENTS.md (+ ~/.agents/personal.md if present)"
+  echo "[dry-run] copy .agents/AGENTS.md -> ${MERGED_INST} & sync to claude/codex/gemini"
 else
-  TMP_INST="$(mktemp)"
-  if [[ -f "${AGENTS_DIR}/personal.md" ]]; then
-    cat "${AGENTS_DIR}/personal.md" > "$TMP_INST"
-    printf '\n\n' >> "$TMP_INST"
-  fi
-  cat "${REPO_ROOT}/.agents/AGENTS.md" >> "$TMP_INST"
-  mv "$TMP_INST" "$MERGED_INST"
+  cp "${REPO_ROOT}/.agents/AGENTS.md" "$MERGED_INST"
 
   MAGPIE_BIN="/Applications/magpie.app/Contents/MacOS/magpie"
   if [[ -x "$MAGPIE_BIN" ]]; then

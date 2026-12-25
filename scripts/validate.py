@@ -52,7 +52,6 @@ def main() -> int:
         "install.sh",
         "tools.json",
         ".agents/AGENTS.md",
-        ".agents/personal.example.md",
     ]:
         if not (ROOT / rel).exists():
             errors.append(f"Missing required file: {rel}")
